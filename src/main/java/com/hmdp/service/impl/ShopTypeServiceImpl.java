@@ -1,10 +1,19 @@
 package com.hmdp.service.impl;
 
+import cn.hutool.json.JSONUtil;
+import com.hmdp.dto.Result;
 import com.hmdp.entity.ShopType;
 import com.hmdp.mapper.ShopTypeMapper;
 import com.hmdp.service.IShopTypeService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.ReactiveScriptExecutor;
 import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -17,4 +26,23 @@ import org.springframework.stereotype.Service;
 @Service
 public class ShopTypeServiceImpl extends ServiceImpl<ShopTypeMapper, ShopType> implements IShopTypeService {
 
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    @Override
+    public Result queryTypeList() {
+        List<String> shopTypeListStr = stringRedisTemplate.opsForList().range("cache:shoptype",0,-1);
+
+        if(shopTypeListStr!=null&&!shopTypeListStr.isEmpty()){
+            List<ShopType> shopTypeList = new ArrayList<>();
+            shopTypeListStr.forEach(shopType->{
+                shopTypeList.add(JSONUtil.toBean(shopType,ShopType.class));
+            });
+            return Result.ok(shopTypeList);
+        }
+        List<ShopType> typeList = query().orderByAsc("sort").list();
+        List<String> typeListStr = typeList.stream().map(shopType -> JSONUtil.toJsonStr(shopType)
+        ).collect(Collectors.toList());
+        stringRedisTemplate.opsForList().rightPushAll("cache:shoptype",typeListStr);
+        return Result.ok(typeList);
+    }
 }
