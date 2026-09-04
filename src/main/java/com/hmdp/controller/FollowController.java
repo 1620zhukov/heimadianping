@@ -1,9 +1,11 @@
 package com.hmdp.controller;
 
 
-import org.springframework.web.bind.annotation.RequestMapping;
+import com.hmdp.dto.Result;
+import com.hmdp.service.IFollowService;
+import org.springframework.web.bind.annotation.*;
 
-import org.springframework.web.bind.annotation.RestController;
+import javax.annotation.Resource;
 
 /**
  * <p>
@@ -16,5 +18,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/follow")
 public class FollowController {
-
+    @Resource
+    private IFollowService followService;
+    @PutMapping("/{followid}/{isfollow}")
+    public Result followById(
+            @PathVariable("followid") Long followId,
+            @PathVariable("isfollow") Boolean isFollow){
+        return  followService.followById(followId,isFollow);
+    }
+    @GetMapping("/or/not/{id}")
+    public Result getFollowById(@PathVariable Long id){
+        return  followService.getFollowById(id);
+    }
+    @GetMapping("/common/{id}")
+    public Result getCommonFollow(@PathVariable Long id){
+        return  followService.getCommonFollow(id);
+    }
 }
